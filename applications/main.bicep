@@ -704,3 +704,5 @@ output appConfigurationEndPoint string = appConfiguration.properties.endpoint
 output keyVaultName string = keyVault.name
 output contosoBslCertificateThumbprint string = createKeyVaultAndCertificate.outputs.certificateThumbprint
 output contosoBslCertificateName string = createKeyVaultAndCertificate.outputs.certificateName
+output bslServiceName string = bslService.name
+output kendoBslServiceName string = kendoBslService.name
