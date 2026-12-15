@@ -58,13 +58,69 @@ jobs:
           sleep 10
         done
 
+  deploy-ai-foundry:
+    name: Deploy AI Foundry Resources
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+
+    steps:
+
+    - name: Generate Database App Token
+      id: foundry-repo-access-app-token
+      uses: actions/create-github-app-token@v3
+      with:
+        client-id: ${{ secrets.CROSS_REPO_ACCESS_APP_CLIENT_ID }}
+        private-key: ${{ secrets.CROSS_REPO_ACCESS_APP_PRIVATE_KEY }}
+        owner: ${{ github.repository_owner }}
+        repositories: LogicBuilder.Samples.AIFoundry.Infrastructure
+
+    - name: Deploy database and wait
+      timeout-minutes: 55
+      env:
+        GH_TOKEN: ${{ steps.foundry-repo-access-app-token.outputs.token }}
+        TARGET_REPO: ${{ format('{0}/LogicBuilder.Samples.AIFoundry.Infrastructure', github.repository_owner) }}
+      shell: bash
+      run: |
+        run_id=$(gh api \
+          --method POST \
+          -H "Accept: application/vnd.github+json" \
+          -H "X-GitHub-Api-Version: 2026-03-10" \
+          "repos/$TARGET_REPO/actions/workflows/initial-deployment.yml/dispatches" \
+          -f ref=master \
+          --jq '.workflow_run_id')
+
+        if [[ ! "$run_id" =~ ^[0-9]+$ ]]; then
+          echo "Dispatch did not return a valid workflow run ID." >&2
+          exit 1
+        fi
+
+        echo "Waiting for run $run_id in $TARGET_REPO"
+
+        while true; do
+          result=$(gh api \
+            -H "X-GitHub-Api-Version: 2026-03-10" \
+            "repos/$TARGET_REPO/actions/runs/$run_id" \
+            --jq '.status + " " + (.conclusion // "-")')
+          read -r status conclusion <<< "$result"
+
+          if [[ "$status" == "completed" ]]; then
+            echo "Run concluded: $conclusion"
+            [[ "$conclusion" == "success" ]] || exit 1
+            break
+          fi
+
+          sleep 10
+        done
+
   deploy-container-apps:
     name: Deploy Infrastructure
     runs-on: ubuntu-latest
     permissions:
       id-token: write
       contents: read
-    needs: [deploy-database]
+    needs: [deploy-database, deploy-ai-foundry]
 
     steps:
 
