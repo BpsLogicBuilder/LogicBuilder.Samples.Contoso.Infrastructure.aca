@@ -1,3 +1,4 @@
+* 2026-12-18 - AB#293: Use reusable workflows instead of gh api calls.
 * 2026-12-15 - AB#291: Add BSL service names to deployment output.
 * 2026-12-15 - AB#291: Create AI Foundry before app services infrastructure.
 * 2026-12-15 - AB#291: Create database before app services infrastructure.
